@@ -1,0 +1,30 @@
+# Optional: use this instead of the npm-embedded PostgreSQL once Docker Desktop is installed.
+#   docker compose up -d
+# n8n runs INTERNALLY for our own workflows. Never expose it to clients (see docs/LICENSING.md).
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: nexa
+      POSTGRES_PASSWORD: nexa_dev_password
+      POSTGRES_DB: nexa
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexa -d nexa"]
+      interval: 5s
+      retries: 10
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    ports: ["127.0.0.1:5678:5678"]   # bound to localhost only
+    environment:
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      GENERIC_TIMEZONE: Asia/Dubai
+      N8N_SECURE_COOKIE: "false"
+    volumes: [n8ndata:/home/node/.n8n]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+volumes:
+  pgdata:
+  n8ndata:

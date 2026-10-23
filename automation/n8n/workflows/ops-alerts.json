@@ -1,0 +1,268 @@
+{
+  "id": "nexaOpsAlerts01",
+  "name": "Nexa - Operations alerts",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/30 * * * *"
+            }
+          ]
+        }
+      },
+      "id": "e1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Every 30 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:4000/api/service/schedules/ops-alerts/start",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "e1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Open runs for workspaces with something to announce",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nexaSchedulerKey01",
+          "name": "Nexa scheduler key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "runs",
+        "options": {}
+      },
+      "id": "e1b2c3d4-0003-4000-8000-000000000003",
+      "name": "One item per workspace run",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.apiBaseUrl }}/api/service/runs/{{ $json.runId }}/ops-alerts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-run-token",
+              "value": "={{ $json.runToken }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "e1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Create operations alerts in API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "run-failed",
+              "leftValue": "={{ $json.run.status }}",
+              "rightValue": "failed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Run ended as failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('One item per workspace run').item.json.apiBaseUrl }}/api/service/runs/{{ $('One item per workspace run').item.json.runId }}/fail",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-run-token",
+              "value": "={{ $('One item per workspace run').item.json.runToken }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message: 'Operations alerts: n8n could not complete the request: ' + ($json.error && $json.error.message ? $json.error.message : 'unknown error') }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "e1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Report failure to API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "Operations alerts failed for a workspace. See the Nexa Automation centre."
+      },
+      "id": "e1b2c3d4-0007-4000-8000-000000000007",
+      "name": "Mark execution failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "Some alerts could not be created. They will be retried on the next run. See the Nexa Automation centre."
+      },
+      "id": "e1b2c3d4-0008-4000-8000-000000000008",
+      "name": "Mark execution failed (partial)",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        -140
+      ]
+    }
+  ],
+  "connections": {
+    "Every 30 minutes": {
+      "main": [
+        [
+          {
+            "node": "Open runs for workspaces with something to announce",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open runs for workspaces with something to announce": {
+      "main": [
+        [
+          {
+            "node": "One item per workspace run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per workspace run": {
+      "main": [
+        [
+          {
+            "node": "Create operations alerts in API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create operations alerts in API": {
+      "main": [
+        [
+          {
+            "node": "Run ended as failed?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report failure to API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run ended as failed?": {
+      "main": [
+        [
+          {
+            "node": "Mark execution failed (partial)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Report failure to API": {
+      "main": [
+        [
+          {
+            "node": "Mark execution failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Dubai"
+  },
+  "pinData": {}
+}

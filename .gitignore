@@ -1,0 +1,16 @@
+node_modules/
+.data/
+.env
+tools/n8n/node_modules/
+dist/
+*.log
+.env.*
+!.env.example
+*.tsbuildinfo
+coverage/
+.vite/
+backups/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

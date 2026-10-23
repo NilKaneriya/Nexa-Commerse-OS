@@ -1,0 +1,41 @@
+{
+  "name": "nexa-commerce-os",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "db:start": "node scripts/dev-db.mjs",
+    "db:migrate": "npm run migrate -w @nexa/api",
+    "db:seed": "npm run seed -w @nexa/api",
+    "dev:api": "npm run dev -w @nexa/api",
+    "dev:web": "npm run dev -w @nexa/web",
+    "n8n:start": "node scripts/n8n.mjs start",
+    "n8n:import": "node scripts/n8n.mjs import",
+    "test": "npm run test -w @nexa/shared && npm run test -w @nexa/api",
+    "typecheck": "npm run typecheck -w @nexa/shared && npm run typecheck -w @nexa/api && npm run typecheck -w @nexa/web",
+    "smoke": "node scripts/smoke.mjs",
+    "services:start": "node scripts/services.mjs start",
+    "services:stop": "node scripts/services.mjs stop",
+    "services:status": "node scripts/services.mjs status",
+    "n8n:executions": "node scripts/n8n.mjs executions",
+    "ui:check": "node scripts/ui-check.mjs",
+    "backup": "node scripts/backup-json.mjs",
+    "db:add-user": "npm run add-user -w @nexa/api --"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/pg": "^8.23.1",
+    "embedded-postgres": "^18.4.0-beta.17",
+    "puppeteer-core": "^25.15.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  }
+}

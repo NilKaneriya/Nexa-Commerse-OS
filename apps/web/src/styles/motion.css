@@ -1,0 +1,28 @@
+/* Motion: transform and opacity only, 120 to 260 ms. Everything stops under prefers-reduced-motion. */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes dialog-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)) scale(.98); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@keyframes drawer-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes bar-in { from { transform: scaleY(0); opacity: .4; } to { transform: scaleY(1); opacity: 1; } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes dialog-out { to { opacity: 0; transform: translate(-50%, calc(-50% + 8px)) scale(.985); } }
+@keyframes drawer-out { to { opacity: 0; transform: translateX(24px); } }
+@keyframes value-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+.scrim[data-state='closing'] { animation: fade-out 160ms var(--ease) both; }
+.dialog[data-state='closing'] { animation: dialog-out 160ms var(--ease) both; }
+.drawer[data-state='closing'] { animation: drawer-out 160ms var(--ease) both; }
+.kpi-value, .tile-value { animation: value-in var(--dur-slow) var(--ease) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  .skeleton { animation: none; background: #e8ebf4; }
+  button[aria-busy='true']::after { animation: none; border-top-color: currentColor; }
+}
+
+/* A closing dialog or drawer fades out, but it must not catch clicks meant for the page underneath. */
+.scrim[data-state='closing'], .dialog[data-state='closing'], .drawer[data-state='closing'] { pointer-events: none; }

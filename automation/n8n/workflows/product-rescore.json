@@ -1,0 +1,97 @@
+{
+  "id": "nexaProductRescore01",
+  "name": "Nexa - Product score refresh",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "nexa-product-rescore", "responseMode": "onReceived", "options": {} },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "nexa-product-rescore-hook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.body.apiBaseUrl }}/api/service/runs/{{ $json.body.runId }}/product-rescore",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [ { "name": "x-run-token", "value": "={{ $json.body.runToken }}" } ] },
+        "options": { "timeout": 60000 }
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Run rescoring in API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            { "id": "run-failed", "leftValue": "={{ $json.run.status }}", "rightValue": "failed", "operator": { "type": "string", "operation": "equals" } }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Run ended as failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [520, -100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Webhook').item.json.body.apiBaseUrl }}/api/service/runs/{{ $('Webhook').item.json.body.runId }}/fail",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [ { "name": "x-run-token", "value": "={{ $('Webhook').item.json.body.runToken }}" } ] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message: 'n8n could not complete the rescoring request: ' + ($json.error && $json.error.message ? $json.error.message : 'unknown error') }) }}",
+        "options": { "timeout": 15000 }
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Report failure to API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 140]
+    },
+    {
+      "parameters": { "errorMessage": "Product score refresh did not complete. See the Nexa Automation centre for the run and its error." },
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Mark execution failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [780, 140]
+    },
+    {
+      "parameters": { "errorMessage": "Scoring finished but one or more products could not be scored. See the run in the Nexa Automation centre." },
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Mark execution failed (partial)",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [780, -140]
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [[{ "node": "Run rescoring in API", "type": "main", "index": 0 }]] },
+    "Run rescoring in API": {
+      "main": [
+        [{ "node": "Run ended as failed?", "type": "main", "index": 0 }],
+        [{ "node": "Report failure to API", "type": "main", "index": 0 }]
+      ]
+    },
+    "Run ended as failed?": { "main": [[{ "node": "Mark execution failed (partial)", "type": "main", "index": 0 }], []] },
+    "Report failure to API": { "main": [[{ "node": "Mark execution failed", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Dubai" },
+  "pinData": {}
+}
